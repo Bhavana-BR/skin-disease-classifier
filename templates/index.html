@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skin Disease Classifier</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 600px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            color: #64b5f6;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.5);
+            margin-bottom: 30px;
+        }
+        .upload-area {
+            border: 2px dashed rgba(100,181,246,0.4);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        .upload-area:hover {
+            border-color: #64b5f6;
+            background: rgba(100,181,246,0.05);
+        }
+        .upload-icon { font-size: 3rem; margin-bottom: 10px; }
+        .upload-text { color: rgba(255,255,255,0.6); font-size: 0.95rem; }
+        input[type="file"] { display: none; }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #64b5f6, #1565c0);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(100,181,246,0.3); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .preview-img {
+            width: 100%;
+            max-height: 250px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .result {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .result-label {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .result-confidence {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.7);
+        }
+        .result-info {
+            font-size: 0.85rem;
+            margin-top: 10px;
+            color: rgba(255,255,255,0.5);
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #64b5f6;
+        }
+        .disclaimer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.3);
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔬 Skin Disease Classifier</h1>
+    <p class="subtitle">AI-powered skin lesion analysis using Deep Learning</p>
+
+    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">Click to upload a skin lesion image<br><small>JPG, PNG supported</small></div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" onchange="previewImage(event)">
+
+    <img id="previewImg" class="preview-img" src="" alt="Preview">
+
+    <button class="btn" id="predictBtn" onclick="predict()" disabled>
+        🔍 Analyse Image
+    </button>
+
+    <div class="loading" id="loading">
+        ⏳ Analysing image...
+    </div>
+
+    <div class="result" id="result">
+        <div class="result-label" id="resultLabel"></div>
+        <div class="result-confidence" id="resultConfidence"></div>
+        <div class="result-info" id="resultInfo"></div>
+    </div>
+
+    <p class="disclaimer">⚠️ For educational purposes only. Not a substitute for medical diagnosis.</p>
+</div>
+
+<script>
+    let selectedFile = null;
+
+    function previewImage(event) {
+        selectedFile = event.target.files[0];
+        if (!selectedFile) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.getElementById('previewImg');
+            img.src = e.target.result;
+            img.style.display = 'block';
+            document.getElementById('predictBtn').disabled = false;
+        };
+        reader.readAsDataURL(selectedFile);
+    }
+
+    async function predict() {
+        if (!selectedFile) return;
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('result').style.display = 'none';
+        document.getElementById('predictBtn').disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+
+        try {
+            const response = await fetch('/predict', { method: 'POST', body: formData });
+            const data = await response.json();
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('predictBtn').disabled = false;
+
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+
+            const result = document.getElementById('result');
+            result.style.display = 'block';
+            result.style.background = data.color + '22';
+            result.style.border = '1px solid ' + data.color + '44';
+
+            document.getElementById('resultLabel').style.color = data.color;
+            document.getElementById('resultLabel').textContent = data.label;
+            document.getElementById('resultConfidence').textContent = `Confidence: ${data.confidence}%`;
+            document.getElementById('resultInfo').textContent = 
+                data.label === 'Malignant' 
+                ? '⚠️ Potentially cancerous lesion detected. Please consult a dermatologist.'
+                : '✅ No malignancy detected. Regular skin checks are still recommended.';
+
+        } catch (err) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('predictBtn').disabled = false;
+            alert('Something went wrong!');
+        }
+    }
+</script>
+</body>
+</html>
