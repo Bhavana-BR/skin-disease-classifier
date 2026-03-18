@@ -92,6 +92,4 @@ This application is for **educational purposes only** and is not a substitute fo
 
 ## 👩‍💻 Author
 
-**Bhavana Boyapati**  
-B.E. Computer Science & Engineering  
-GM Institute of Technology, VTU Karnataka
+**Bhavana B R**  
